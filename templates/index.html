@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Classificação Soja</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: Arial;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            margin-top: 50px;
+        }
+        #dropzone {
+            width: 300px;
+            height: 200px;
+            border: 2px dashed #aaa;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            color: #777;
+        }
+        #dropzone.hover {
+            border-color: #007bff;
+            color: #007bff;
+        }
+        #graph {
+            width: 500px;
+            height: 300px;
+        }
+        img {
+            max-width: 200px;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <h2>Classificação de Estágio da Soja</h2>
+    <div id="dropzone">Arraste uma imagem aqui<br>ou clique para selecionar</div>
+    <input type="file" id="fileInput" hidden>
+    <div id="preview"></div>
+    <canvas id="graph"></canvas>
+
+    <script>
+        const dropzone = document.getElementById('dropzone');
+        const fileInput = document.getElementById('fileInput');
+        const preview = document.getElementById('preview');
+        const ctx = document.getElementById('graph').getContext('2d');
+        let chart = null;
+
+        dropzone.addEventListener('click', () => fileInput.click());
+
+        dropzone.addEventListener('dragover', e => {
+            e.preventDefault();
+            dropzone.classList.add('hover');
+        });
+
+        dropzone.addEventListener('dragleave', () => dropzone.classList.remove('hover'));
+
+        dropzone.addEventListener('drop', e => {
+            e.preventDefault();
+            dropzone.classList.remove('hover');
+            const file = e.dataTransfer.files[0];
+            if (file) sendImage(file);
+        });
+
+        fileInput.addEventListener('change', e => {
+            const file = e.target.files[0];
+            if (file) sendImage(file);
+        });
+
+        async function sendImage(file) {
+            preview.innerHTML = `<img src="${URL.createObjectURL(file)}" />`;
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            const response = await fetch('/predict', {
+                method: 'POST',
+                body: formData
+            });
+
+            const data = await response.json();
+            generateGraph(data);
+        }
+
+        function generateGraph(probs) {
+            const labels = ['VE', 'VC', 'V1', 'V2', 'V3', 'V4'];
+
+            if (chart) chart.destroy();
+
+            chart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Probabilidade por Classe',
+                        data: probs,
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    scales: {
+                        y: { beginAtZero: true, max: 1 }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
