@@ -1,6 +1,7 @@
 [
-    {
-        "name":"best_soja.pth",
-        "ark":"resnet-50"
-    }
+  {
+    "id": 0,
+    "name": "best_soja.pth",
+    "ark": "ResNet-50 PyTorch"
+  }
 ]

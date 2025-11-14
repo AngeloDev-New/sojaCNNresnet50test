@@ -1,115 +1,44 @@
 <!DOCTYPE html>
 <html lang="pt-br">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Classificação Soja</title>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <style>
-        body {
-            font-family: Arial;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 20px;
-            margin-top: 50px;
-        }
-        #dropzone {
-            width: 300px;
-            height: 200px;
-            border: 2px dashed #aaa;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            text-align: center;
-            color: #777;
-        }
-        #dropzone.hover {
-            border-color: #007bff;
-            color: #007bff;
-        }
-        #graph {
-            width: 500px;
-            height: 300px;
-        }
-        img {
-            max-width: 200px;
-            margin-top: 10px;
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Classificador</title>
+<link rel="stylesheet" href="{{url_for('static',filename='styles/classific.css')}}">
 </head>
 <body>
-    <h2>Classificação de Estágio da Soja</h2>
-    <div id="dropzone">Arraste uma imagem aqui<br>ou clique para selecionar</div>
-    <input type="file" id="fileInput" hidden>
-    <div id="preview"></div>
-    <canvas id="graph"></canvas>
+<div class="loding">
+    <div class="center"></div>
+</div>
 
-    <script>
-        const dropzone = document.getElementById('dropzone');
-        const fileInput = document.getElementById('fileInput');
-        const preview = document.getElementById('preview');
-        const ctx = document.getElementById('graph').getContext('2d');
-        let chart = null;
+<div id="dropping">
+    <input type="file" id="imageIn" accept="image/*">
+    <img src="" alt="" id="testImage">
+    <div class="droptext">Clique ou arraste uma imagem aqui</div>
+</div>
 
-        dropzone.addEventListener('click', () => fileInput.click());
+<div class="plusModel" title="Verificar redes/Adicionar rede">+</div>
 
-        dropzone.addEventListener('dragover', e => {
-            e.preventDefault();
-            dropzone.classList.add('hover');
-        });
+<div class="menuAddNetwork"> 
+    <div class="closebtn">×</div>
+    <div class="networks">
+        <h1>Redes Disponíveis</h1>
+    </div>
+    <div class="dropNet"><h1>Drop here</h1></div>
+    <div class="select">
+        <form class="form">
+            <select name="arquitetura" id="arquiteturas">
+                <option value="">Escolha uma arquitetura</option>
+            </select>
+            <input type="file" style="display: none;" id="inpNet" name="network">
+            <p id="inpMask">Escolher Rede</p>
+            <button type="submit">Adicionar Rede</button>
+        </form>
+    </div>
+</div>
 
-        dropzone.addEventListener('dragleave', () => dropzone.classList.remove('hover'));
+<div id="local_predicts"></div>
 
-        dropzone.addEventListener('drop', e => {
-            e.preventDefault();
-            dropzone.classList.remove('hover');
-            const file = e.dataTransfer.files[0];
-            if (file) sendImage(file);
-        });
-
-        fileInput.addEventListener('change', e => {
-            const file = e.target.files[0];
-            if (file) sendImage(file);
-        });
-
-        async function sendImage(file) {
-            preview.innerHTML = `<img src="${URL.createObjectURL(file)}" />`;
-
-            const formData = new FormData();
-            formData.append('file', file);
-
-            const response = await fetch('/predict', {
-                method: 'POST',
-                body: formData
-            });
-
-            const data = await response.json();
-            generateGraph(data);
-        }
-
-        function generateGraph(probs) {
-            const labels = ['VE', 'VC', 'V1', 'V2', 'V3', 'V4'];
-
-            if (chart) chart.destroy();
-
-            chart = new Chart(ctx, {
-                type: 'bar',
-                data: {
-                    labels: labels,
-                    datasets: [{
-                        label: 'Probabilidade por Classe',
-                        data: probs,
-                        borderWidth: 1
-                    }]
-                },
-                options: {
-                    scales: {
-                        y: { beginAtZero: true, max: 1 }
-                    }
-                }
-            });
-        }
-    </script>
+<script src="{{url_for('static',filename='scripts/classific.js')}}"></script>
 </body>
 </html>
