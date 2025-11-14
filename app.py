@@ -5,6 +5,7 @@ from PIL import Image
 import io
 import uuid
 import os
+import json
 
 app = Flask(__name__)
 
@@ -24,11 +25,15 @@ transform = transforms.Compose([
 @app.route('/process')
 def process():
     return render_template('process.html')
-
+@app.route('/images')
+def images():
+    return render_template('images.html')
 @app.route('/')
 def home():
     return render_template('index.html')
-
+@app.route('/classific')
+def classific():
+    return render_template('classific.html')
 
 @app.route('/save',methods=['POST'])
 def save():
@@ -74,5 +79,65 @@ def predict():
     
     return jsonify(probs.squeeze().tolist())
 
+
+@app.route('/arks')
+def getArks():
+    # arquiteturas disponiveis deve ser colocado aqui
+    return jsonify([
+        {
+            'name':'Resnet-50',
+            'extention':'.pth'
+        }
+    ]),200
+
+@app.route('/newNetwork')
+def newNet():
+    print('OK')
+    return jsonify({}),200
+
+@app.route('/models', methods=['GET','POST','DELETE'])
+def editModels():
+    try:
+        with open('models/descriptions.json') as f:
+            models = json.load(f)
+    except Exception as e:
+        return jsonify({'erro':'Erro ao tentar abrir o arquivo de modelos', 'detalhe': str(e)}), 500
+
+    method = request.method
+
+    if method == 'GET':
+        return jsonify(models), 200
+
+    elif method == 'DELETE':
+        data = request.json
+        if not data or 'model' not in data:
+            return jsonify({'erro': 'É necessário informar o campo "model"'}), 400
+
+        model_name = data['model']
+        if model_name not in models:
+            return jsonify({'erro': f'Modelo "{model_name}" não encontrado'}), 404
+
+        try:
+            # Remove pasta do modelo
+            model_path = os.path.join('models', model_name)
+            if os.path.exists(model_path):
+                shutil.rmtree(model_path)
+
+            # Remove do JSON
+            del models[model_name]
+
+            # Salva JSON atualizado
+            with open('models/descriptions.json', 'w') as f:
+                json.dump(models, f, indent=2)
+
+            return jsonify({'msg': f'Modelo "{model_name}" deletado com sucesso'}), 200
+        except Exception as e:
+            return jsonify({'erro': str(e)}), 500
+
+    else:
+        return jsonify({'erro': 'Método não permitido'}), 405
+
+
+    
 if __name__ == '__main__':
     app.run(debug=True)
